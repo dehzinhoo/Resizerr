@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Image Resizer</title>
+<style>
+body{font-family:Arial,sans-serif;max-width:800px;margin:30px auto;padding:20px}
+.container{display:flex;flex-direction:column;gap:15px}
+canvas{max-width:100%;border:1px solid #ccc;border-radius:8px}
+button,input,select{padding:10px}
+button{cursor:pointer}
+</style>
+</head>
+<body>
+<h1>Image Resizer</h1>
+<div class="container">
+<input type="file" id="upload" accept="image/*">
+<select id="preset">
+<option value="">Selecione um preset</option>
+<option value="discord">Discord Preview (1200px)</option>
+<option value="bluesky">Bluesky (2000px)</option>
+<option value="patreon">Patreon Preview (1600px)</option>
+<option value="telegram">Telegram (1280px)</option>
+</select>
+
+<input type="number" id="width" placeholder="Largura">
+
+<input type="range" id="quality" min="10" max="100" value="85">
+<label>Qualidade JPG: <span id="qualityValue">85</span>%</label>
+
+<button id="resizeBtn">Redimensionar</button>
+
+<canvas id="canvas"></canvas>
+
+<button id="downloadBtn" style="display:none;">Baixar imagem</button>
+</div>
+
+<script>
+const upload=document.getElementById("upload");
+const canvas=document.getElementById("canvas");
+const ctx=canvas.getContext("2d");
+const preset=document.getElementById("preset");
+const widthInput=document.getElementById("width");
+const qualitySlider=document.getElementById("quality");
+const qualityValue=document.getElementById("qualityValue");
+let img=new Image();
+
+qualitySlider.addEventListener("input",()=>{
+ qualityValue.textContent=qualitySlider.value;
+});
+
+preset.addEventListener("change",()=>{
+ const sizes={discord:1200,bluesky:2000,patreon:1600,telegram:1280};
+ widthInput.value=sizes[preset.value]||"";
+});
+
+upload.addEventListener("change",(e)=>{
+ const file=e.target.files[0];
+ if(!file) return;
+ const reader=new FileReader();
+ reader.onload=(event)=>{img.src=event.target.result;};
+ reader.readAsDataURL(file);
+});
+
+document.getElementById("resizeBtn").addEventListener("click",()=>{
+ if(!img.src) return alert("Envie uma imagem primeiro");
+ const newWidth=parseInt(widthInput.value);
+ if(!newWidth) return alert("Informe uma largura");
+ const ratio=img.height/img.width;
+ const newHeight=Math.round(newWidth*ratio);
+ canvas.width=newWidth;
+ canvas.height=newHeight;
+ ctx.clearRect(0,0,newWidth,newHeight);
+ ctx.drawImage(img,0,0,newWidth,newHeight);
+ document.getElementById("downloadBtn").style.display="block";
+});
+
+document.getElementById("downloadBtn").addEventListener("click",()=>{
+ const quality=qualitySlider.value/100;
+ const link=document.createElement("a");
+ link.download="image-resized.jpg";
+ link.href=canvas.toDataURL("image/jpeg",quality);
+ link.click();
+});
+</script>
+</body>
+</html>
